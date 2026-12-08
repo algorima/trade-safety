@@ -358,6 +358,8 @@ def create_trade_safety_router(
     manager_factory: TradeSafetyCheckManagerFactory,
     user_info_provider: UserInfoProvider | None,
     system_prompt: str | None = None,
+    jwt_audience: str | None = None,
+    jwt_accepted_token_type: str | None = None,
 ) -> APIRouter:
     """
     Create trade safety router with public POST and authenticated GET.
@@ -370,10 +372,21 @@ def create_trade_safety_router(
         manager_factory (TradeSafetyCheckManagerFactory): Factory for creating manager
         user_info_provider (UserInfoProvider | None): UserInfoProvider for authentication
         system_prompt (str | None): Optional custom system prompt for trade safety analysis
+        jwt_audience (str | None): Audience (aud) that access tokens must carry.
+            Forwarded to BaseCrudRouter. None keeps aioia-core's default behavior.
+        jwt_accepted_token_type (str | None): Token kind (type/token_type claim)
+            that access tokens must carry. Forwarded to BaseCrudRouter.
 
     Returns:
         APIRouter: Configured FastAPI router
     """
+    # aioia-core < 4.1 does not accept these options, so pass them only when set.
+    jwt_options: dict[str, str] = {}
+    if jwt_audience is not None:
+        jwt_options["jwt_audience"] = jwt_audience
+    if jwt_accepted_token_type is not None:
+        jwt_options["jwt_accepted_token_type"] = jwt_accepted_token_type
+
     router = TradeSafetyRouter(
         openai_api=openai_api,
         model_settings=model_settings,
@@ -387,5 +400,6 @@ def create_trade_safety_router(
         jwt_secret_key=jwt_settings.secret_key,
         resource_name="trade-safety",
         tags=["Trade Safety"],
+        **jwt_options,
     )
     return router.get_router()
