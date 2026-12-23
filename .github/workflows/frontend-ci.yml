@@ -59,6 +59,31 @@ jobs:
           onlyChanged: true
           autoAcceptChanges: "main"
 
+  # semantic-release verifies npm auth on main. The publish workflow uses
+  # trusted publishing (OIDC), so the dry run needs the same permissions.
+  release-dry-run:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: "frontend/.nvmrc"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install Dependencies
+        run: npm ci
+        working-directory: frontend
+
       - name: Verify Semantic Release Config
         run: npx semantic-release --dry-run
         working-directory: frontend
