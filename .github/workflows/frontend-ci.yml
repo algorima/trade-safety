@@ -59,15 +59,16 @@ jobs:
           onlyChanged: true
           autoAcceptChanges: "main"
 
-  # semantic-release verifies npm auth on main. The publish workflow uses
-  # trusted publishing (OIDC), so the dry run needs the same permissions.
+  # On a pull request semantic-release loads the config and plugins, then stops
+  # before verifying credentials. On main it verifies npm auth, which this
+  # workflow cannot satisfy: the package publishes through npm trusted
+  # publishing bound to publish-frontend.yml, so the real release there is the
+  # check for main.
   release-dry-run:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-      id-token: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
