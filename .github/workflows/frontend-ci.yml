@@ -59,6 +59,32 @@ jobs:
           onlyChanged: true
           autoAcceptChanges: "main"
 
+  # On a pull request semantic-release loads the config and plugins, then stops
+  # before verifying credentials. On main it verifies npm auth, which this
+  # workflow cannot satisfy: the package publishes through npm trusted
+  # publishing bound to publish-frontend.yml, so the real release there is the
+  # check for main.
+  release-dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: "frontend/.nvmrc"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install Dependencies
+        run: npm ci
+        working-directory: frontend
+
       - name: Verify Semantic Release Config
         run: npx semantic-release --dry-run
         working-directory: frontend
